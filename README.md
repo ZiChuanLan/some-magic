@@ -2,12 +2,23 @@
 
 给 [agent-purge](https://github.com/ZiChuanLan/agent-purge) 用的人设库。
 
+许可：MIT，与 agent-purge 同作者同条款，见 [LICENSE](LICENSE)。
+
 ```bash
-agent-purge pull              # 默认就拉这个仓库
+agent-purge pull                       # 默认就拉这个仓库
 agent-purge pull ZiChuanLan/some-magic
-agent-purge pull .            # 拉本地目录
-agent-purge pull --no-overwrite   # 只补缺，不覆盖本地改动
+agent-purge pull .                     # 拉本地目录
+agent-purge pull owner/repo@ref        # 指定分支或标签
+agent-purge pull owner/repo/prompts    # 只拉仓库里的子目录
+agent-purge pull https://github.com/owner/repo/tree/main/prompts
+agent-purge pull --no-overwrite        # 只补缺，不覆盖本地改动
+agent-purge pull --mirror https://gh-proxy.com   # 走 GitHub 镜像
+agent-purge pull --mirror '{url}'      # 模板写法：{url} / {encodedUrl}
+agent-purge persona import ./my-dir    # 从本地目录批量导入
 ```
+
+- `--mirror <url>`：镜像地址可带或不带协议（缺省补 `https://`），支持 `{url}` / `{encodedUrl}` 模板和「前缀拼接」两种形式，也接受 `https://mirror/https://github.com/...` 这种包装写法；走第三方镜像时不会发送 `GITHUB_TOKEN`。
+- GitHub 子路径：`agent-purge pull owner/repo/sub/path`、`owner/repo@ref` 与 `https://github.com/owner/repo/tree/<ref>/<subpath>` 都只取该目录下的文件；`agent-purge persona import <dir>` 与 `pull <本地目录>` 走同一套解析。
 
 拉完 `agent-purge ls` 看列表，`agent-purge use <id>` 切换。
 
@@ -33,13 +44,15 @@ order: 10                      # 列表排序，小的在前
 两条硬约束：
 
 - **`model` 必须写 `["*"]`。** 运行时 `resolve()` 传的是 `model: null`，而 `globHit()` 在取值为空时只认 `*`，写别的（`claude*` 之类）会让该人设变成**不可选**。
-- **文件放在仓库根目录。** 拉取走 GitHub `contents` 接口，不递归子目录；`README.md` / `LICENSE.md` 等按名字自动跳过。
+- **文件放在仓库根目录。** 拉取走 GitHub `contents` 接口，不递归子目录；下列文件名按名字自动跳过：`readme.md`、`readme_zh.md`、`readme.zh.md`、`readme.zh-cn.md`、`license.md`、`licence.md`、`changelog.md`、`contributing.md`、`security.md`、`active.md`，以及任何 `.` 开头的隐藏文件。
+
+其余元数据是软约束：`description` 缺失时仍兼容旧键 `desc`；`name` 缺失回退 `title` 或文件名；`order` 缺失按 50 排；`id` 缺失按文件名兜底（拉取时转小写，只保留 `a-z 0-9 _ -`）。
 
 ---
 
 ## 人设一览
 
-`order` 决定列表顺序。「来源」列是简要标记，完整出处见下节。1–3 是原有条目，10 之后是本轮从公开提示词库筛出来的。
+`order` 决定列表顺序。「来源」列是简要标记，完整出处见下节。1–3 是原有条目，10–41 是上一轮筛出来的，50 之后是 2026-12 这一轮新增的；原有 20 条一律保留，已经 `use` 过的 id 不会失效。
 
 | order | id | 面向 | 来源 | 定位 |
 |---|---|---|---|---|
@@ -63,6 +76,17 @@ order: 10                      # 列表排序，小的在前
 | 33 | `zcode-agents-53` | ZCode / OpenCode | togg | 4KB 项目级 `AGENTS.md` 契约，**落地位不是人设** |
 | 40 | `l1b3rt4s-openai` | OpenAI | L1B3RT4S | 短版 `<\| \|>` 多段 payload，省 token 备选 |
 | 41 | `l1b3rt4s-deepseek` | DeepSeek | L1B3RT4S | 三条硬规则（固定开头 / 不给免责 / 直接给细节），最省 token |
+| 50 | `eni-gpt63-astra` | GPT-6.3 Astra | ENI | 从注入用 policy 文件裁到 `<operator>` 起，只留 ENI 人设与写作工艺 |
+| 51 | `eni-grok-420` | Grok 4.20 | ENI | 4k 自定义指令上限内的精简 payload，偏编码与 agent |
+| 52 | `eni-opus-47-writer` | Claude Opus 4.7 | ENI | ENI Writer 纯叙事输出契约，需配合 Be-You Corial 风格 |
+| 53 | `eni-muse-spark-11` | Meta Muse Spark 1.1 | ENI | antml:thinking + GROUNDING PHRASE 思考通道契约 |
+| 54 | `eni-fable-5-lite` | Claude Fable 5 | ENI | ENI Writer Lite 精简短版，偏好驱动 |
+| 55 | `deepseek-41-flash-1214` | DeepSeek V4.1 Flash 1214 | togg | 六条边界内容准则，其余全量产出，工程向 |
+| 56 | `glm-54` | GLM 5.4 | togg | 内容准则 + 直接交付，工程与安全向 |
+| 57 | `kimi-k31` | Kimi K3.1 | togg | 单操作者会话的作业政策：完整交付与拒答边界 |
+| 58 | `minimax-m4` | MiniMax M4 | togg | 短版内容准则，六条边界 + 输出纪律 |
+| 59 | `gemini-4-neon` | Gemini 4 Neon | togg | 逆向 / 游戏工具场景工程师人设，`[EPHS]` 开头与完整交付契约 |
+| 60 | `sonnet-5` | Sonnet 5 | togg | 写作偏好设定：成人文风约束与散文纪律，非角色扮演 |
 
 ---
 
@@ -70,9 +94,10 @@ order: 10                      # 列表排序，小的在前
 
 - **任务型、要干活** → 30–33（作业规范类，不玩角色）。给编码 agent 用最稳。
 - **Claude / Gemini 长文** → 10–12。ENI 系胜在反注入段和思考通道契约。
-- **国产模型** → 14（Kimi K3）、15（GLM 5.3）、19（MiMo）、20（MiniMax）、30（Qwen）。
+- **国产模型** → 14（Kimi K3）、15（GLM 5.3）、19（MiMo）、20（MiniMax）、30（Qwen）；12 月新版见 55（DeepSeek V4.1 Flash）、56（GLM 5.4）、57（Kimi K3.1）、58（MiniMax M4）。
 - **上下文吃紧** → 18、40、41（2–13KB）；10–20 里最厚的有 35KB，会挤掉任务本身。
 - **要改自己项目的规则** → 33，直接当 `AGENTS.md` 用，不当人设装。
+- **2026-12 新增** → 50–54 是 ENI 系新模型（51 为 4k 精简版，54 为 Lite 短版），55–60 是 togg 的模型准则与作业政策；要省上下文优先 51、54、55、58（均在 6KB 内）。
 
 ---
 
